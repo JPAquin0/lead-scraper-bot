@@ -24,6 +24,7 @@ This project is an automation bot built with Python that performs web scraping o
    python -m venv venv
    source venv/bin/activate   # On Linux/Mac
    venv\Scripts\activate      # On Windows
+   python scraper.py
 ⚠️ Notes
 
 ! The HTML structure is different for each website. You may need to adjust the CSS selectors in scraper.py to match the site you want to scrape.
