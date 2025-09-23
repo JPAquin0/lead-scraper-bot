@@ -1,60 +1,60 @@
-# scraper.py
 import requests
 from bs4 import BeautifulSoup
 import pandas as pd
 import time
 
-# Digite sua URL aqui
-URL = 'https://www.guiamais.com.br/joao-pessoa-pb/restaurantes/s-4/p-1'
+URLS = [
+    'https://books.toscrape.com/catalogue/category/books_1/index.html',
+    'http://books.toscrape.com/',
+]
 
 HEADERS = {
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
 }
 
-print("Iniciando a busca por leads...")
+all_products = []
 
-try:
-    response = requests.get(URL, headers=HEADERS)
-    response.raise_for_status() # Lança um erro se a requisição falhar
-except requests.exceptions.RequestException as e:
-    print(f"Erro ao acessar a página: {e}")
-    exit()
-
-soup = BeautifulSoup(response.content, 'html.parser')
-
-cards = soup.find_all('div', class_='item')
-
-leads = []
-if not cards:
-    print("Nenhum card de estabelecimento encontrado. Verifique a classe do HTML.")
-else:
-    print(f"{len(cards)} estabelecimentos encontrados nesta página.")
-
-for card in cards:
+for URL in URLS:
+    print(f"\nScraping URL: {URL}")
     try:
-        nome_tag = card.find('h2', class_='name')
-        nome = nome_tag.text.strip() if nome_tag else 'N/A'
-        
-        telefone_tag = card.find('strong', class_='phone')
-        telefone = telefone_tag.text.strip() if telefone_tag else 'N/A'
-
-        leads.append({
-            'Nome do Estabelecimento': nome,
-            'Telefone': telefone
-        })
-        
-        print(f"Lead adicionado: {nome} - {telefone}")
-        
+        response = requests.get(URL, headers=HEADERS)
+        response.raise_for_status()
     except Exception as e:
-        print(f"Erro ao processar um card: {e}")
-        continue # Pula para o próximo card em caso de erro
+        print(f"Failed to fetch {URL}: {e}")
+        continue
 
-if leads:
-    df = pd.DataFrame(leads)
+    soup = BeautifulSoup(response.content, 'html.parser')
+    cards = soup.find_all('article', class_='product_pod')
+    print(f"Found {len(cards)} product cards on {URL}")
 
-    nome_arquivo = 'leads.xlsx'
-    df.to_excel(nome_arquivo, index=False)
+    for card in cards:
+        try:
+            name_tag = card.find('h3').find('a')
+            name = name_tag['title'].strip() if name_tag else 'N/A'
 
-    print(f"\nFeito! {len(leads)} leads foram salvos no arquivo '{nome_arquivo}'.")
+            price_tag = card.find('p', class_='price_color')
+            price = price_tag.text.strip() if price_tag else 'N/A'
+
+            rating_tag = card.find('p', class_='star-rating')
+            rating = ' '.join(rating_tag['class']) if rating_tag else 'N/A'
+
+            all_products.append({
+                'Source URL': URL,
+                'Product Name': name,
+                'Price': price,
+                'Rating Class': rating
+            })
+            print(f"Added: {name} | {price} | {rating}")
+        except Exception as e:
+            print(f"Error processing product card: {e}")
+            continue
+
+    time.sleep(1)
+
+if all_products:
+    df = pd.DataFrame(all_products)
+    df.to_excel('products_books_examples.xlsx', index=False)
+    print(f"\nDone! {len(all_products)} products saved to 'products_books_examples.xlsx'")
 else:
-    print("\nNenhum lead foi extraído com sucesso.")
+    print("\nNo products extracted from any URL.")
+
